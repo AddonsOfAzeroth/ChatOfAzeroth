@@ -187,13 +187,9 @@ local function ignore(name)
 end
 
 local function moveTab(n, d)
-	local tabs = ChA.db.tabs
 	local m = n + d
-	if m < 1 or m > #tabs then return end
-	tabs[n], tabs[m] = tabs[m], tabs[n]
-	St.unread["tab:" .. n], St.unread["tab:" .. m] = St.unread["tab:" .. m], St.unread["tab:" .. n]
-	if cfg().current == "tab:" .. n then cfg().current = "tab:" .. m elseif cfg().current == "tab:" .. m then cfg().current = "tab:" .. n end
-	W:Select(cfg().current)
+	if m < 1 or m > #ChA.db.tabs then return end
+	W:MoveTab(n, m) -- the same as dragging it there
 end
 
 function W:RoomMenu(key)

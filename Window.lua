@@ -268,10 +268,54 @@ local function button(i)
 		if btn == "RightButton" and self.key then return W:RoomMenu(self.key) end
 		W:Select(self.key)
 	end)
-	b:SetScript("OnEnter", function(self) if not self.header then self.text:SetTextColor(1, 1, 1) end end)
+	b:SetScript("OnEnter", function(self)
+		if self.header then return end
+		self.text:SetTextColor(1, 1, 1)
+		-- dragging a tab: the row it would land on lights up
+		if W.dragTab and self.key and (self.key:match("^tab:%d+$") or self.key == "newtab") then self.hl:Show() end
+	end)
 	b:SetScript("OnLeave", function() W:RenderSidebar() end)
+	-- your own tabs: drag one onto another to move it there (onto "+ New tab": to the end)
+	b:RegisterForDrag("LeftButton")
+	b:SetScript("OnDragStart", function(self)
+		local n = self.key and tonumber(self.key:match("^tab:(%d+)$"))
+		if n then W.dragTab = n self.text:SetTextColor(unpack(S.colors.accent)) end
+	end)
+	b:SetScript("OnDragStop", function()
+		local from = W.dragTab
+		W.dragTab = nil
+		if not from then return end
+		local to
+		for _, o in ipairs(W.buttons) do
+			if o:IsShown() and o.key and o:IsMouseOver() then
+				to = tonumber(o.key:match("^tab:(%d+)$")) or (o.key == "newtab" and #ChA.db.tabs) or nil
+			end
+		end
+		if to then W:MoveTab(from, to) else W:RenderSidebar() end
+	end)
 	W.buttons[i] = b
 	return b
+end
+
+-- move your tab n to place m; unread counts and the open tab go along
+function W:MoveTab(n, m)
+	local tabs = ChA.db.tabs
+	if not (tabs[n] and m >= 1 and m <= #tabs) or n == m then return self:RenderSidebar() end
+	local unread, cur = {}, cfg().current
+	for i = 1, #tabs do unread[i] = St.unread["tab:" .. i] or false St.unread["tab:" .. i] = nil end -- false: no holes
+	local tab, count = table.remove(tabs, n), table.remove(unread, n)
+	table.insert(tabs, m, tab)
+	table.insert(unread, m, count)
+	for i = 1, #tabs do St.unread["tab:" .. i] = unread[i] or nil end
+	-- the tab you are looking at keeps being the one you look at
+	local open = type(cur) == "string" and tonumber(cur:match("^tab:(%d+)$"))
+	if open then
+		if open == n then open = m
+		elseif n < open and m >= open then open = open - 1
+		elseif n > open and m <= open then open = open + 1 end
+		cfg().current = "tab:" .. open
+	end
+	self:Select(cfg().current)
 end
 
 -- the channels you are in now, by name (zone channels once)

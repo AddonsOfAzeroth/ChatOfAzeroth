@@ -269,29 +269,48 @@ local function button(i)
 		W:Select(self.key)
 	end)
 	b:SetScript("OnEnter", function(self)
-		if self.header then return end
+		if self.header then
+			if W.dragSection and self.group then self.hl:Show() end
+			return
+		end
 		self.text:SetTextColor(1, 1, 1)
 		-- dragging a tab: the row it would land on lights up
-		if W.dragTab and self.key and (self.key:match("^tab:%d+$") or self.key == "newtab") then self.hl:Show() end
+		if (W.dragTab and self.key and (self.key:match("^tab:%d+$") or self.key == "newtab"))
+			or (W.dragRoom and self.key and self.section == W.dragRoom.section) then self.hl:Show() end
 	end)
 	b:SetScript("OnLeave", function() W:RenderSidebar() end)
 	-- your own tabs: drag one onto another to move it there (onto "+ New tab": to the end)
 	b:RegisterForDrag("LeftButton")
 	b:SetScript("OnDragStart", function(self)
 		local n = self.key and tonumber(self.key:match("^tab:(%d+)$"))
-		if n then W.dragTab = n self.text:SetTextColor(unpack(S.colors.accent)) end
+		if n then
+			W.dragTab = n
+		elseif self.header and self.group then
+			W.dragSection = self.group
+		elseif self.key and (self.section == "chat" or (self.section == "channels" and self.key:match("^ch:"))) then
+			W.dragRoom = { section = self.section, key = self.key }
+		else
+			return
+		end
+		self.text:SetTextColor(unpack(S.colors.accent))
 	end)
 	b:SetScript("OnDragStop", function()
-		local from = W.dragTab
-		W.dragTab = nil
-		if not from then return end
-		local to
-		for _, o in ipairs(W.buttons) do
-			if o:IsShown() and o.key and o:IsMouseOver() then
-				to = tonumber(o.key:match("^tab:(%d+)$")) or (o.key == "newtab" and #ChA.db.tabs) or nil
-			end
+		local tab, sec, room = W.dragTab, W.dragSection, W.dragRoom
+		W.dragTab, W.dragSection, W.dragRoom = nil, nil, nil
+		local over
+		for _, o in ipairs(W.buttons) do if o:IsShown() and o:IsMouseOver() then over = o end end
+		if not over then return W:RenderSidebar() end
+		if tab then
+			local to = over.key and (tonumber(over.key:match("^tab:(%d+)$")) or (over.key == "newtab" and #ChA.db.tabs)) or nil
+			if to then return W:MoveTab(tab, to) end
+		elseif sec then
+			-- onto a heading, or onto a room of that section
+			local to = (over.header and over.group) or over.section
+			if to then return W:MoveSection(sec, to) end
+		elseif room and over.key and over.section == room.section then
+			return W:MoveRoom(room.section, room.key, over.key)
 		end
-		if to then W:MoveTab(from, to) else W:RenderSidebar() end
+		W:RenderSidebar()
 	end)
 	W.buttons[i] = b
 	return b
@@ -333,6 +352,37 @@ end
 W.Joined = joined
 
 -- the entries: { key, label, header = true for section titles (group = foldable) }
+-- the sections in your order (drag a heading onto another): any new one last
+local SECTIONS = { "chat", "channels", "whispers", "tabs" }
+local function has(t, v) for _, x in ipairs(t) do if x == v then return true end end return false end
+function W:SectionOrder()
+	local saved, out, seen = cfg().sections, {}, {}
+	for _, k in ipairs(type(saved) == "table" and saved or {}) do
+		if has(SECTIONS, k) and not seen[k] then seen[k] = true out[#out + 1] = k end
+	end
+	for _, k in ipairs(SECTIONS) do if not seen[k] then out[#out + 1] = k end end
+	return out
+end
+
+-- rooms of a section in your order (dragged); the rest keep their own order after them
+local function ordered(section, keys)
+	local saved = cfg().roomOrder and cfg().roomOrder[section]
+	if type(saved) ~= "table" or #saved == 0 then return keys end
+	local rank = {}
+	for i, k in ipairs(saved) do rank[k] = i end
+	local idx = {}
+	for i, k in ipairs(keys) do idx[k] = i end
+	local out = {}
+	for i, k in ipairs(keys) do out[i] = k end
+	table.sort(out, function(a, b)
+		local ra, rb = rank[a], rank[b]
+		if ra and rb then return ra < rb end
+		if ra or rb then return ra ~= nil end
+		return idx[a] < idx[b]
+	end)
+	return out
+end
+
 function W:Entries()
 	local out = {}
 	local fold = cfg().collapsed
@@ -348,33 +398,78 @@ function W:Entries()
 				h.items = h.items + 1
 				h.unread = h.unread + (key and not cfg().muted[key] and St.unread[key] or 0)
 			end
-			if not (group and fold[group]) then out[#out + 1] = { key = key, label = label, muted = muted } end
+			if not (group and fold[group]) then out[#out + 1] = { key = key, label = label, muted = muted, section = group } end
 		end
 	end
-	add(nil, L["Chat"], true)
-	for _, r in ipairs(FIXED) do
-		if not r.need or r.need() or (St.rooms[r.key] and #St.rooms[r.key] > 0) then add(r.key, L[r.label]) end
+	local build = {}
+	function build.chat()
+		add("chat", L["Chat"], true)
+		local keys, label = {}, {}
+		for _, r in ipairs(FIXED) do
+			if not r.need or r.need() or (St.rooms[r.key] and #St.rooms[r.key] > 0) then keys[#keys + 1] = r.key label[r.key] = L[r.label] end
+		end
+		for _, k in ipairs(ordered("chat", keys)) do add(k, label[k]) end
 	end
-	-- channels you are in; muted ones last
-	add("channels", L["Channels"], true)
-	local chans = joined()
-	for _, ch in ipairs(chans) do if not cfg().muted["ch:" .. ch] then add("ch:" .. ch, "# " .. ch) end end
-	for _, ch in ipairs(chans) do if cfg().muted["ch:" .. ch] then add("ch:" .. ch, "# " .. ch, nil, true) end end
-	add("join", L["+ Join channel"])
-	-- whispers, the most recent first
-	local dms = {}
-	for key in pairs(St.rooms) do if key:match("^dm:") then dms[#dms + 1] = key end end
-	table.sort(dms, function(a, b) return (St.seen[a] or 0) > (St.seen[b] or 0) end)
-	if #dms > 0 then
+	function build.channels()
+		-- channels you are in; muted ones last
+		add("channels", L["Channels"], true)
+		local keys = {}
+		for _, ch in ipairs(joined()) do keys[#keys + 1] = "ch:" .. ch end
+		keys = ordered("channels", keys)
+		for _, k in ipairs(keys) do if not cfg().muted[k] then add(k, "# " .. k:sub(4)) end end
+		for _, k in ipairs(keys) do if cfg().muted[k] then add(k, "# " .. k:sub(4), nil, true) end end
+		add("join", L["+ Join channel"])
+	end
+	function build.whispers()
+		-- whispers, the most recent first
+		local dms = {}
+		for key in pairs(St.rooms) do if key:match("^dm:") then dms[#dms + 1] = key end end
+		table.sort(dms, function(a, b) return (St.seen[a] or 0) > (St.seen[b] or 0) end)
+		if #dms == 0 then return end
 		add("whispers", L["Whispers"], true)
 		local max = self.allWhispers and #dms or math.min(8, #dms)
 		for i = 1, max do add(dms[i], "@ " .. dms[i]:sub(4), nil, cfg().muted[dms[i]]) end
 		if #dms > 8 then add("morewhispers", self.allWhispers and L["Fewer"] or L["+ %d more"]:format(#dms - 8)) end
 	end
-	add("tabs", L["Your tabs"], true)
-	for i, t in ipairs(ChA.db.tabs) do add("tab:" .. i, t.name) end
-	add("newtab", L["+ New tab"])
+	function build.tabs()
+		add("tabs", L["Your tabs"], true)
+		for i, t in ipairs(ChA.db.tabs) do add("tab:" .. i, t.name) end
+		add("newtab", L["+ New tab"])
+	end
+	for _, sec in ipairs(self:SectionOrder()) do build[sec]() end
 	return out
+end
+
+-- drag a heading onto another heading: that section moves there
+function W:MoveSection(from, to)
+	local order = self:SectionOrder()
+	local i, j
+	for n, k in ipairs(order) do
+		if k == from then i = n end
+		if k == to then j = n end
+	end
+	if not (i and j) or i == j then return self:RenderSidebar() end
+	table.insert(order, j, table.remove(order, i))
+	cfg().sections = order
+	self:RenderSidebar()
+end
+
+-- drag a room onto another of the same section (Chat, Channels): it moves there
+function W:MoveRoom(section, from, to)
+	local keys = {}
+	for _, e in ipairs(self:Entries()) do
+		if e.section == section and e.key and (e.key:match("^ch:") or section == "chat") then keys[#keys + 1] = e.key end
+	end
+	local i, j
+	for n, k in ipairs(keys) do
+		if k == from then i = n end
+		if k == to then j = n end
+	end
+	if not (i and j) or i == j then return self:RenderSidebar() end
+	table.insert(keys, j, table.remove(keys, i))
+	cfg().roomOrder = type(cfg().roomOrder) == "table" and cfg().roomOrder or {}
+	cfg().roomOrder[section] = keys
+	self:RenderSidebar()
 end
 
 function W:RenderSidebar()
@@ -391,7 +486,7 @@ function W:RenderSidebar()
 		b:ClearAllPoints()
 		b:SetPoint("TOPLEFT", W.side, "TOPLEFT", 2, -4 - (n - 1) * ROW)
 		b:SetPoint("TOPRIGHT", W.side, "TOPRIGHT", -2, -4 - (n - 1) * ROW)
-		b.key, b.header, b.group = e.key, e.header, e.group
+		b.key, b.header, b.group, b.section = e.key, e.header, e.group, e.section
 		local unread = e.key and not cfg().muted[e.key] and St.unread[e.key]
 		if e.header then
 			-- a foldable group: "-" open, "+" folded (with its unread total)

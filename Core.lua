@@ -31,6 +31,8 @@ local charDefaults = {
 	muted = {},        -- [room] = true: no unread count, greyed at the bottom
 	notInAll = {},     -- [channel] = true: kept out of "All"
 	collapsed = {},    -- [group] = true: folded in the sidebar
+	sections = {},     -- the order of the sidebar's sections: { "chat", "channels", "whispers", "tabs" } (dragged)
+	roomOrder = {},    -- [section] = { room keys in the order you dragged them } (chat and channels)
 	bars = { locked = true },
 	points = {},
 }

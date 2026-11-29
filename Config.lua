@@ -19,6 +19,13 @@ function C.Build(p)
 	p:Check(L["Hide Blizzard's chat windows"], L["Their input box moves into our window."], opt("hideBlizzard"))
 	p:Check(L["Time in front of every line"], nil, opt("timestamps"))
 	p:Check(L["Show what other players craft"], L["Off: only your own crafting shows."], opt("othersCrafting"))
+	p:Check(L["Whispers in every tab (all your tabs)"], L["Your own tabs then also show your whispers, whatever else they show."],
+		function() return ChA.db.whispersEverywhere end, function(v) ChA.db.whispersEverywhere = v and true or false ChA:Fire("SETTINGS", "chat") end)
+	p:Button(L["Make tabs from Blizzard's chat tabs"], function()
+		local n = ChA.Filters:FromBlizzard()
+		ChA:Print(n > 0 and L["%d tab(s) made from Blizzard's chat tabs."]:format(n) or L["No Blizzard chat tabs found."])
+		if ChA.Window and ChA.Window.RenderSidebar then pcall(ChA.Window.RenderSidebar, ChA.Window) end
+	end, 260)
 	p:Choice(L["Text size"], { { 11, "11" }, { 12, "12" }, { 13, "13" }, { 14, "14" }, { 16, "16" } }, opt("fontSize"))
 	p:Gap()
 	p:Choice(L["Language"], { { "auto", L["Automatic"] }, { "enUS", "English" }, { "nlNL", "Nederlands" } },

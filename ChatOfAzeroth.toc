@@ -15,7 +15,9 @@ Core.lua
 Locale.lua
 Style.lua
 Store.lua
+Filters.lua
 Window.lua
+TabEditor.lua
 Menus.lua
 Config.lua
 HubEntry.lua

@@ -1,7 +1,7 @@
 -- Chat of Azeroth by DinX: where messages go. Every chat event lands in a
 -- "room": system, loot, local (say, yell, emotes, NPCs), guild, party, raid,
 -- instance, one per channel ("ch:Trade") and one per whisper partner
--- ("dm:Name"). Your own tabs are filters over all of them. In combat or in
+-- ("dm:Name"). Your own tabs are filters over all of them (Filters.lua). In combat or in
 -- instances Blizzard can hide the text from addons: such lines are shown
 -- as they are, without our timestamp or name colours, and never filtered.
 local _, ns = ...

@@ -14,6 +14,7 @@ local accountDefaults = {
 	language = "auto",
 	font = "roboto",
 	fontOutline = false,
+	uiScale = 1, -- own UI scale, used when Casters of Azeroth is not loaded
 	tabs = {},        -- your own tabs: { name, items = { [item] = true }, allChannels, channels = { [name] = true }, word, notWord } (Filters.lua)
 	whispersEverywhere = false, -- whispers also show in every tab of yours
 	whispers = {},    -- ["Name"] = { last messages } kept between sessions

@@ -62,6 +62,7 @@ end
 function E:Build()
 	local d = CreateFrame("Frame", "ChatOfAzerothTabEditor", UIParent, "BackdropTemplate")
 	S:Backdrop(d, 0.97)
+	S:Scaled(d)
 	d:SetFrameStrata("DIALOG")
 	d:EnableMouse(true)
 	d:SetMovable(true)

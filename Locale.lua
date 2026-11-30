@@ -20,6 +20,9 @@ ChA.L = setmetatable({}, {
 for k, v in pairs({
 	-- rooms
 	["All"] = "Alles",
+	["UI scale (all Addons of Azeroth)"] = "UI-schaal (alle Addons of Azeroth)",
+	["Like ElvUI's UI scale: every window and bar of our add-ons follows it."] = "Zoals de UI-schaal van ElvUI: elk venster en elke balk van onze add-ons volgt ze.",
+	["Set in Casters of Azeroth (General)"] = "In te stellen in Casters of Azeroth (Algemeen)",
 	["System"] = "Systeem",
 	["Loot"] = "Loot",
 	["Say and emotes"] = "Say en emotes",

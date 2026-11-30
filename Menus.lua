@@ -21,6 +21,7 @@ function W:Menu(title, items)
 	if not menu then
 		menu = CreateFrame("Frame", "ChatOfAzerothMenu", UIParent, "BackdropTemplate")
 		S:Backdrop(menu, 0.97)
+		S:Scaled(menu)
 		menu:SetFrameStrata("DIALOG")
 		menu:SetClampedToScreen(true)
 		menu:EnableMouse(true)
@@ -72,7 +73,7 @@ function W:Menu(title, items)
 	end
 	menu:SetSize(math.max(w, menu.title:GetStringWidth() + 16), -y + 6)
 	local x, cy = GetCursorPosition()
-	local s = UIParent:GetEffectiveScale()
+	local s = menu:GetEffectiveScale() -- the menu follows the UI scale
 	menu:ClearAllPoints()
 	menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / s - 6, cy / s + 6)
 	menu.away = 0
@@ -118,6 +119,7 @@ function W:CopyBox(text, title)
 	if not f then
 		f = CreateFrame("Frame", "ChatOfAzerothCopy", UIParent, "BackdropTemplate")
 		S:Backdrop(f, 0.97)
+		S:Scaled(f)
 		f:SetSize(520, 300)
 		f:SetPoint("CENTER")
 		f:SetFrameStrata("DIALOG")

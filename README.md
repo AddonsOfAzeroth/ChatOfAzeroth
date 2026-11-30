@@ -13,6 +13,7 @@ A chat window like Discord or mIRC for WoW Forever, by DinX. Works on its own, a
 - Movable, and bigger with the corner grip (more lines fit, the text keeps its size).
 
 In combat or in instances Blizzard can hide chat text from add-ons: those lines are still shown, as they are, but can't be filtered.
+- **UI scale**: follows the one UI scale of all Addons of Azeroth, like ElvUI's: the slider "UI scale (all Addons of Azeroth)" in Casters of Azeroth (General, 60%-150%); without Casters, the same choice on this add-on's own settings page. Windows stay where they are when the scale changes.
 
 ## Commands
 

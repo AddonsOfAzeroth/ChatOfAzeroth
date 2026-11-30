@@ -11,9 +11,9 @@ A chat window like Discord or mIRC for WoW Forever, by DinX. Works on its own, a
 - **Sidebar order**: drag a heading (Chat, Channels, Whispers, Your tabs) onto another heading or one of its rooms to move that whole section, for example your tabs on top; the heading lights up while you drag. Rooms in Chat (All, System, Loot, Local, Guild, ...) and channels move within their own section; dropped on another section they stay put. Whispers stay sorted by most recent. The Chat heading now folds open and closed like the others. The order is kept per character.
 - **`+ Join channel`**: type a name and you are in.
 - Movable, and bigger with the corner grip (more lines fit, the text keeps its size).
+- **UI scale**: follows the one UI scale of all Addons of Azeroth, like ElvUI's: the slider "UI scale (all Addons of Azeroth)" in Casters of Azeroth (General, 60%-150%); without Casters, the same choice on this add-on's own settings page. Windows stay where they are when the scale changes.
 
 In combat or in instances Blizzard can hide chat text from add-ons: those lines are still shown, as they are, but can't be filtered.
-- **UI scale**: follows the one UI scale of all Addons of Azeroth, like ElvUI's: the slider "UI scale (all Addons of Azeroth)" in Casters of Azeroth (General, 60%-150%); without Casters, the same choice on this add-on's own settings page. Windows stay where they are when the scale changes.
 
 ## Commands
 

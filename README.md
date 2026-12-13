@@ -20,6 +20,7 @@ In combat or in instances Blizzard can hide chat text from add-ons: those lines 
 - `/cha`: settings
 - `/cha toggle`: our chat window on or off (Blizzard's comes back)
 - `/cha unlock` / `/cha lock`: move and resize
+- `/azeroth unlock` / `/azeroth lock`: without Casters of Azeroth, unlock or lock the frames of all Addons of Azeroth at once (the unlock above does the same then). Not in combat, not saved: after `/reload` everything is locked again. With Casters loaded, Casters' own lock applies, and `/azeroth unlock` unlocks that one.
 
 ---
 
